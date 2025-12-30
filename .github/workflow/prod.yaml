@@ -1,0 +1,56 @@
+name: SonarQube Analysis
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  sonar-scan:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v3
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build project
+        run: npm run build
+
+      - name: SonarQube Scan
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          npx sonar-scanner \
+            -Dsonar.projectKey=pde_be \
+            -Dsonar.host.url=http://10.10.120.20:9000 \
+            -Dsonar.login=$SONAR_TOKEN
+
+      - name: Generate Sonar Report (PDF/HTML)
+        run: |
+          wget https://github.com/cnescatlab/sonar-cnes-report/releases/download/4.1.1/sonar-cnes-report-4.1.1.jar
+          java -jar sonar-cnes-report-4.1.1.jar \
+            -s http://10.10.120.20:9000 \
+            -t ${{ secrets.SONAR_TOKEN }} \
+            -p pde_be \
+            -o sonar-report
+
+      - name: Upload Sonar Report Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonar-report
+          path: sonar-report
