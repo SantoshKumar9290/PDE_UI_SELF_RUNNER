@@ -1,0 +1,49 @@
+name: PDE_UI CI - Self Hosted Runner
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: self-hosted   # Uses your self-hosted runner
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Verify Node & NPM
+        run: |
+          node -v
+          npm -v
+
+      - name: Install Dependencies
+        run: |
+          npm install --legacy-peer-deps
+
+      - name: Build Application
+        run: |
+          npm run build
+
+      # Optional: SonarQube Scan
+      # - name: SonarQube Scan
+      #   env:
+      #     SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      #   run: |
+      #     sonar-scanner \
+      #       -Dsonar.projectKey=PDE_UI \
+      #       -Dsonar.sources=. \
+      #       -Dsonar.host.url=http://<SONAR_IP>:9000 \
+      #       -Dsonar.login=$SONAR_TOKEN
+
+      - name: Build Success Message
+        run: echo "✅ PDE_UI build completed successfully on self-hosted runner"
